@@ -166,22 +166,27 @@ function initMap(){
 
 /* SUBMIT REPORT */
 function submitReport(){
-  const t = title.value.trim();
-  const d = description.value.trim();
-  const l = location.value.trim();
-  const imgFile = image.files[0];
+  const titleInput = document.getElementById("title");
+  const descInput = document.getElementById("description");
+  const locInput = document.getElementById("location");
+  const imgInput = document.getElementById("image");
+  const submitMsg = document.getElementById("submitMsg");
+
+  const t = titleInput.value.trim();
+  const d = descInput.value.trim();
+  const l = locInput.value.trim();
+  const imgFile = imgInput.files[0];
 
   if(!t || !d || !l){
     alert("Fill all fields");
     return;
   }
 
-  const reader = new FileReader();
-  reader.onload = () => {
+  const saveReport = (imgData=null) => {
     fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(l)}`)
-    .then(r=>r.json())
-    .then(data=>{
-      if(!data.length){alert("Location not found");return;}
+    .then(r => r.json())
+    .then(data => {
+      if(!data.length){ alert("Location not found"); return; }
 
       const report = {
         title: t,
@@ -189,7 +194,7 @@ function submitReport(){
         lat: +data[0].lat,
         lng: +data[0].lon,
         date: new Date().toLocaleString(),
-        image: reader.result || null
+        image: imgData
       };
 
       let users = JSON.parse(localStorage.getItem("users"));
@@ -201,13 +206,18 @@ function submitReport(){
       updateDashboard();
 
       submitMsg.innerText = "Report submitted successfully!";
-      title.value = description.value = location.value = "";
-      image.value = "";
+      titleInput.value = descInput.value = locInput.value = "";
+      imgInput.value = "";
     });
   };
 
-  if(imgFile) reader.readAsDataURL(imgFile);
-  else reader.onload();
+  if(imgFile){
+    const reader = new FileReader();
+    reader.onload = () => saveReport(reader.result);
+    reader.readAsDataURL(imgFile);
+  } else {
+    saveReport();
+  }
 }
 
 /* MAP MARKERS */
@@ -218,18 +228,21 @@ function addMarker(r){
 
 function loadReports(){
   let users = JSON.parse(localStorage.getItem("users"));
+  if(!currentUser) return;
   users[currentUser].reports.forEach(r=>addMarker(r));
 }
 
 /* DASHBOARD */
 function updateDashboard(){
   let users = JSON.parse(localStorage.getItem("users"));
-  points.innerText = users[currentUser].points;
-  rewardPoints.innerText = users[currentUser].points;
+  if(!currentUser) return;
+  document.getElementById("points").innerText = users[currentUser].points;
+  document.getElementById("rewardPoints").innerText = users[currentUser].points;
 }
 
 /* MY REPORTS */
 function loadMyReports(){
+  const reportsList = document.getElementById("reportsList");
   reportsList.innerHTML = "";
   let users = JSON.parse(localStorage.getItem("users"));
   let user = users[currentUser];
